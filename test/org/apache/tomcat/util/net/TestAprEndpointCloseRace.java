@@ -16,7 +16,6 @@
  */
 package org.apache.tomcat.util.net;
 
-import java.lang.reflect.Field;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
@@ -48,8 +47,7 @@ public class TestAprEndpointCloseRace {
     @SuppressWarnings("unchecked")
     private AprEndpoint.AprSocketWrapper newClosedWrapper() throws Exception {
         AprEndpoint endpoint = new AprEndpoint();
-        // close() releases the processor via the handler before checking the
-        // closed flag
+        // close() releases the processor via the handler
         AbstractEndpoint.Handler<Long> handler = EasyMock.createNiceMock(AbstractEndpoint.Handler.class);
         EasyMock.replay(handler);
         endpoint.setHandler(handler);
@@ -59,9 +57,7 @@ public class TestAprEndpointCloseRace {
                 new AprEndpoint.AprSocketWrapper(Long.valueOf(1), endpoint);
         // Marking the wrapper closed makes every populate*() bail at the closed
         // guard and makes close() a no-op, so JNI is never reached.
-        Field closed = AprEndpoint.AprSocketWrapper.class.getDeclaredField("closed");
-        closed.setAccessible(true);
-        closed.setBoolean(wrapper, true);
+        wrapper.closed.set(true);
         return wrapper;
     }
 
