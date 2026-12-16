@@ -19,7 +19,9 @@ package org.apache.catalina.core;
 import java.lang.reflect.Field;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.EnumSet;
 
+import javax.servlet.SessionTrackingMode;
 import javax.servlet.http.Cookie;
 
 import org.junit.Assert;
@@ -111,6 +113,8 @@ public class TestApplicationPushBuilder {
         };
         request.setCoyoteRequest(coyoteRequest);
         request.setResponse(new Response());
+        // URL session tracking only: the TesterContext has no CookieProcessor
+        request.getServletContext().setSessionTrackingModes(EnumSet.of(SessionTrackingMode.URL));
 
         ApplicationPushBuilder pushBuilder = new ApplicationPushBuilder(request, request);
         pushBuilder.path("/foo%20bar/x.css").push();
