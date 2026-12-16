@@ -54,6 +54,15 @@ public class Http2Protocol implements UpgradeProtocol {
     // This default is defined by the HTTP/2 specification
     static final int DEFAULT_INITIAL_WINDOW_SIZE = (1 << 16) - 1;
 
+    // Initial value of the overhead count for a new connection. The connection
+    // is closed if the overhead count exceeds zero.
+    static final int DEFAULT_OVERHEAD_COUNT_INITIAL = -100;
+    // Default factor used when adjusting overhead count for reset frames
+    static final int DEFAULT_OVERHEAD_RESET_FACTOR = 50;
+    // Default factor used when reducing overhead count for each valid new
+    // stream. Not currently configurable.
+    static final int DEFAULT_OVERHEAD_REDUCTION_FACTOR = -20;
+
     private static final String HTTP_UPGRADE_NAME = "h2c";
     private static final String ALPN_NAME = "h2";
     private static final byte[] ALPN_IDENTIFIER = ALPN_NAME.getBytes(StandardCharsets.UTF_8);
@@ -74,6 +83,7 @@ public class Http2Protocol implements UpgradeProtocol {
     private int maxHeaderSize = Constants.DEFAULT_MAX_HEADER_SIZE;
     private int maxTrailerCount = Constants.DEFAULT_MAX_TRAILER_COUNT;
     private int maxTrailerSize = Constants.DEFAULT_MAX_TRAILER_SIZE;
+    private int overheadResetFactor = DEFAULT_OVERHEAD_RESET_FACTOR;
     private boolean initiatePingDisabled = false;
     private boolean useSendfile = true;
     // Compression
@@ -291,6 +301,20 @@ public class Http2Protocol implements UpgradeProtocol {
 
     public int getMaxTrailerSize() {
         return maxTrailerSize;
+    }
+
+
+    public int getOverheadResetFactor() {
+        return overheadResetFactor;
+    }
+
+
+    public void setOverheadResetFactor(int overheadResetFactor) {
+        if (overheadResetFactor < 0) {
+            this.overheadResetFactor = 0;
+        } else {
+            this.overheadResetFactor = overheadResetFactor;
+        }
     }
 
 

@@ -30,6 +30,7 @@ import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 
 import javax.servlet.http.WebConnection;
@@ -138,6 +139,10 @@ class Http2UpgradeHandler extends AbstractStream implements InternalHttpUpgradeH
     // Stream concurrency control
     private AtomicInteger streamConcurrency = null;
     private Queue<StreamRunnable> queuedRunnable = null;
+
+    // Track 'overhead' frames vs 'request/response' frames
+    private final AtomicLong overheadCount =
+            new AtomicLong(Http2Protocol.DEFAULT_OVERHEAD_COUNT_INITIAL);
 
 
     Http2UpgradeHandler(Http2Protocol protocol, Adapter adapter, Request coyoteRequest) {
@@ -335,6 +340,12 @@ class Http2UpgradeHandler extends AbstractStream implements InternalHttpUpgradeH
                                 sendStreamReset(se);
                             } else {
                                 stream.close(se);
+                            }
+                        } finally {
+                            if (isOverheadLimitExceeded()) {
+                                throw new ConnectionException(
+                                        sm.getString("upgradeHandler.tooMuchOverhead", connectionId),
+                                        Http2Error.ENHANCE_YOUR_CALM);
                             }
                         }
                     }
@@ -1204,6 +1215,23 @@ class Http2UpgradeHandler extends AbstractStream implements InternalHttpUpgradeH
     }
 
 
+    private void reduceOverheadCount() {
+        // A valid new stream reduces the overhead count by
+        // Http2Protocol.DEFAULT_OVERHEAD_REDUCTION_FACTOR.
+        overheadCount.addAndGet(Http2Protocol.DEFAULT_OVERHEAD_REDUCTION_FACTOR);
+    }
+
+
+    private void increaseOverheadCount(int increment) {
+        overheadCount.addAndGet(increment);
+    }
+
+
+    boolean isOverheadLimitExceeded() {
+        return overheadCount.get() > 0;
+    }
+
+
     // ----------------------------------------------- Http2Parser.Input methods
 
     @Override
@@ -1378,6 +1406,9 @@ class Http2UpgradeHandler extends AbstractStream implements InternalHttpUpgradeH
             setMaxProcessedStream(streamId);
             if (stream.isActive()) {
                 if (stream.receivedEndOfHeaders()) {
+                    // Valid new stream reduces the overhead count
+                    reduceOverheadCount();
+
                     processStreamOnContainerThread(stream);
                 }
             }
@@ -1394,6 +1425,7 @@ class Http2UpgradeHandler extends AbstractStream implements InternalHttpUpgradeH
 
     @Override
     public void reset(int streamId, long errorCode) throws Http2Exception  {
+        increaseOverheadCount(protocol.getOverheadResetFactor());
         Stream stream = getStream(streamId, true);
         stream.checkState(FrameType.RST);
         boolean active = stream.isActive();
