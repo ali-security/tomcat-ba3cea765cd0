@@ -37,6 +37,7 @@ import org.apache.catalina.connector.Request;
 import org.apache.catalina.connector.Response;
 import org.apache.catalina.valves.ValveBase;
 import org.apache.coyote.BadRequestException;
+import org.apache.coyote.CloseNowException;
 import org.apache.tomcat.util.ExceptionUtils;
 import org.apache.tomcat.util.buf.MessageBytes;
 import org.apache.tomcat.util.log.SystemLogHandler;
@@ -210,7 +211,7 @@ final class StandardWrapperValve
             }
             throwable = e;
             exception(request, response, e, HttpServletResponse.SC_BAD_REQUEST);
-        } catch (ClientAbortException e) {
+        } catch (ClientAbortException | CloseNowException e) {
             throwable = e;
             exception(request, response, e);
         } catch (IOException e) {

@@ -348,6 +348,8 @@ public class TestHttp2QueuedStreams extends Http2TestBase {
         http2Protocol.setReadTimeout(120000);
         http2Protocol.setWriteTimeout(120000);
         http2Protocol.setKeepAliveTimeout(300000);
+        http2Protocol.setStreamReadTimeout(120000);
+        http2Protocol.setStreamWriteTimeout(120000);
         http2Protocol.setMaxConcurrentStreams(200);
         http2Protocol.setMaxConcurrentStreamExecution(EXECUTION_LIMIT);
         /*
