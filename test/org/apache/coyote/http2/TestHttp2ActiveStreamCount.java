@@ -406,6 +406,10 @@ public class TestHttp2ActiveStreamCount extends Http2TestBase {
 
         enableTesterHttp2();
         http2Protocol.setMaxHeaderCount(10);
+        // This test triggers far more server resets than the HTTP/2 overhead
+        // protection allows. Disable the overhead increase for resets so the
+        // test can focus on the count of active streams.
+        http2Protocol.setOverheadResetFactor(0);
         Http2UpgradeHandler handler = startAndConnect();
 
         // More server resets than the maximum number of concurrent streams

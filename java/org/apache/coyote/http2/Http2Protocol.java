@@ -58,6 +58,7 @@ public class Http2Protocol implements UpgradeProtocol {
     // is closed if the overhead count exceeds zero.
     static final int DEFAULT_OVERHEAD_COUNT_INITIAL = -100;
     // Default factor used when adjusting overhead count for reset frames
+    // (received or sent)
     static final int DEFAULT_OVERHEAD_RESET_FACTOR = 50;
     // Default factor used when reducing overhead count for each valid new
     // stream. Not currently configurable.

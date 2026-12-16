@@ -478,6 +478,10 @@ class Http2UpgradeHandler extends AbstractStream implements InternalHttpUpgradeH
                     Integer.toString(se.getStreamId()), se.getError(), se.getMessage()));
         }
 
+        // Treat a sent reset like a received reset and increment the overhead
+        // count
+        increaseOverheadCount(protocol.getOverheadResetFactor());
+
         // Write a RST frame
         byte[] rstFrame = new byte[13];
         // Length
@@ -1222,7 +1226,14 @@ class Http2UpgradeHandler extends AbstractStream implements InternalHttpUpgradeH
     }
 
 
-    private void increaseOverheadCount(int increment) {
+    /**
+     * Increase the overhead count by the given amount. Used for reset frames
+     * (received or sent) which increase the overhead count by
+     * overheadResetFactor.
+     *
+     * @param increment The amount by which to increase the overhead count
+     */
+    protected void increaseOverheadCount(int increment) {
         overheadCount.addAndGet(increment);
     }
 
